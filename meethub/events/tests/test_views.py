@@ -613,7 +613,7 @@ class EventDeleteViewTest(TestCase):
 class AttendEventTestView(TestCase):
 
     def setUp(self):
-self.user = User.objects.create_user(
+        self.user = User.objects.create_user(
             email='iyanu@gmail.com',
             password='12345',
             first_name='Iyanu',
@@ -633,7 +633,7 @@ self.user = User.objects.create_user(
             details='This party is gonna be banging again',
             venue='Mapo Hall',
             date='2018-05-18',
-start_time='12:25:00',
+            start_time='12:25:00',
             end_time='13:25:00',
             category=self.category,
             creator=self.user,
@@ -642,19 +642,19 @@ start_time='12:25:00',
 
     def test_attend_event_url_exists_at_desired_location(self):
             event = Event.objects.create(
-            name='Google io',
-            details='Android is coming for you',
-            venue='Google Plex',
-            date='2018-11-18',
-            start_time='10:25:00',
-            end_time='11:25:00',
-            category=self.category,
-            creator=self.user,
-            capacity=100,
-        )
-        self.client.login(email=self.user.email, password='12345')
-        response = self.client.post(reverse('events:attend_event', kwargs={'event_id': self.event.id}))
-        self.assertNotEqual(response.status_code, 200)
+                name='Google io',
+                details='Android is coming for you',
+                venue='Google Plex',
+                date='2018-11-18',
+                start_time='10:25:00',
+                end_time='11:25:00',
+                category=self.category,
+                creator=self.user,
+                capacity=100,
+            )
+            self.client.login(email=self.user.email, password='12345')
+            response = self.client.post(reverse('events:attend_event', kwargs={'event_id': self.event.id}))
+            self.assertNotEqual(response.status_code, 200)
 
     def test_view_url_accessible_by_name(self):
         self.client.login(email=self.user.email, password='12345')
@@ -694,9 +694,31 @@ start_time='12:25:00',
         self.assertEqual(response.status_code, 403)
         self.assertNotIn(self.user, self.event.attendees.all())
 
+    def test_not_attend_event_post_requires_csrf_token(self):
+        from django.test import Client
+        self.event.attendees.add(self.user)
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.login(email='iyanu@gmail.com', password='12345')
+        response = csrf_client.post(reverse('events:not_attend_event', kwargs={'event_id': self.event.id}))
+        self.assertEqual(response.status_code, 403)
+        self.assertIn(self.user, self.event.attendees.all())
+
     def test_event_detail_renders_post_forms_with_csrf_token(self):
         self.client.login(email='iyanu@gmail.com', password='12345')
+
+        attend_url = reverse('events:attend_event', kwargs={'event_id': self.event.id})
         response = self.client.get(reverse('events:event-detail', kwargs={'pk': self.event.pk}))
+        html = response.content.decode()
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'method="post"')
+        self.assertIn(f'action="{attend_url}"', html)
+        self.assertContains(response, 'Join Event')
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+
+        self.event.attendees.add(self.user)
+        not_attend_url = reverse('events:not_attend_event', kwargs={'event_id': self.event.id})
+        response = self.client.get(reverse('events:event-detail', kwargs={'pk': self.event.pk}))
+        html = response.content.decode()
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(f'action="{not_attend_url}"', html)
+        self.assertContains(response, 'Cancel Attendance')
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
