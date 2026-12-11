@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tempusdominus-bootstrap-4@5.39.0/build/css/tempusdominus-bootstrap-4.min.css" />
 
-    <title>{% block title %}MeetHub - Connect, Meet, Experience{% endblock %}</title>
-    
+    <title>{% block title %}Event Volunteer Hub{% endblock %}</title>
+
     <style>
         :root {
             --primary-color: #6366f1;
@@ -219,7 +219,7 @@
     <nav class="navbar navbar-expand-lg navbar-light sticky-top">
         <div class="container">
             <a class="navbar-brand" href="{% url 'events:event-list' %}">
-                <h1><i class="fas fa-calendar-alt mr-2"></i>MeetHub</h1>
+                <h1><i class="fas fa-calendar-alt mr-2"></i>Event Volunteer Hub</h1>
             </a>
             <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
@@ -262,9 +262,14 @@
                                 <i class="fas fa-cog mr-2"></i>Settings
                             </a>
                             <div class="dropdown-divider"></div>
-                            {% comment %} <a class="dropdown-item" href="{% url 'account:logout' %}">
-                                <i class="fas fa-sign-out-alt mr-2"></i>Logout
-                            </a> {% endcomment %}
+                            {% if user.is_authenticated %}
+                            <form method="post" action="{% url 'accounts:logout' %}" class="m-0">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item">
+                                    <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                                </button>
+                            </form>
+                            {% endif %}
                         </div>
                     </li>
                 </ul>
@@ -303,6 +308,9 @@
       format: 'L' // Local Date
     });
     $('#datetimepicker2').datetimepicker({
+      format: 'LT' // Local Time
+    });
+    $('#datetimepicker3').datetimepicker({
       format: 'LT' // Local Time
     });
   });
